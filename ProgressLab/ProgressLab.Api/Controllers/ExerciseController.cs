@@ -61,5 +61,16 @@ namespace Exercises
 
             return Ok(updatedExercise);
         }
+
+
+        [HttpGet("{id:guid}/history")]
+        public async Task<ActionResult<ExerciseHistoryDto>> GetHistory([FromRoute] Guid id, CancellationToken ct)
+        {
+            var exerciseInfo = await _service.GetByIdWithHistoryAsync(id, ct);
+            if (exerciseInfo == null)
+                return NotFound();
+
+            return Ok(exerciseInfo);
+        }
     }
 }

@@ -72,6 +72,18 @@ namespace Exercises
             return affectedRows > 0;
         }
 
+        public async Task<Exercise?> GetByIdWithHistoryAsync(Guid exerciseId, CancellationToken ct = default)
+        {
+            return await _dbContext.Exercises
+                .AsNoTracking()
+                .Where(e => e.ExerciseId == exerciseId)
+                .Include(e => e.WorkoutExercises)
+                    .ThenInclude(we => we.Workout)
+                .Include(e => e.WorkoutExercises)
+                    .ThenInclude(we => we.Sets)
+                .AsSplitQuery()
+                .FirstOrDefaultAsync(ct);}
+
         public async Task<bool> ExistsAsync(Guid exerciseId, CancellationToken ct = default)
         {
             return await _dbContext.Exercises

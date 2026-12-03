@@ -62,6 +62,10 @@ builder.Services.AddScoped<
     ExerciseEntityToSummaryDtoMapper>();
 
 builder.Services.AddScoped<
+    IMapper<Exercise, ExerciseHistoryDto>,
+    ExerciseEntityToExerciseHistoryDtoMapper>();
+
+builder.Services.AddScoped<
     IMapper<CreateWorkoutDto, Workout>,
     CreateWorkoutDtoToEntityMapper>();
 

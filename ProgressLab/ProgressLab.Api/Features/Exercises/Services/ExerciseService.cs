@@ -10,13 +10,17 @@ namespace Exercises
         private readonly IMapper<Exercise, ExerciseDetailedDto> _detailedMapper;
         private readonly IMapper<Exercise, ExerciseSummaryDto> _summaryMapper;
         private readonly IMapper<CreateExerciseDto, Exercise> _createMapper;
-        public ExerciseService(IExerciseRepository repo, IMuscleGroupRepository muscleGroupRepo, IMapper<Exercise, ExerciseDetailedDto> detailedMapper, IMapper<Exercise, ExerciseSummaryDto> summaryMapper, IMapper<CreateExerciseDto, Exercise> createMapper)
+        private readonly IMapper<Exercise, ExerciseHistoryDto> _historyMapper;
+        public ExerciseService(IExerciseRepository repo, IMuscleGroupRepository muscleGroupRepo, IMapper<Exercise, ExerciseDetailedDto> detailedMapper, 
+                            IMapper<Exercise, ExerciseSummaryDto> summaryMapper, IMapper<CreateExerciseDto, Exercise> createMapper, 
+                            IMapper<Exercise, ExerciseHistoryDto> historyMapper)
         {
             _repo = repo;
             _muscleGroupRepo = muscleGroupRepo;
             _detailedMapper = detailedMapper;
             _summaryMapper = summaryMapper;
             _createMapper = createMapper;
+            _historyMapper = historyMapper;
         }
 
         public async Task<ExerciseDetailedDto?> GetByIdAsync(Guid exerciseId, CancellationToken ct = default)
@@ -144,7 +148,7 @@ namespace Exercises
 
             return await _repo.DeleteAsync(exercise, ct);
         }
-
+        
         private static bool HasValidMuscleGroups(IReadOnlyCollection<ExerciseMuscleGroupInputDto> muscleGroups)
         {
             if (muscleGroups.Count == 0)
@@ -160,6 +164,17 @@ namespace Exercises
                 return false; // Invalid role provided
 
             return true;
+        }
+
+        public async Task<ExerciseHistoryDto?> GetByIdWithHistoryAsync(Guid exerciseId, CancellationToken ct = default)
+        {
+            var exercise = await _repo.GetByIdWithHistoryAsync(exerciseId, ct);
+            if (exercise == null)
+            {
+                return null;
+            }
+
+            return _historyMapper.Map(exercise);
         }
     }
 }
