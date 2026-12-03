@@ -12,9 +12,16 @@ namespace Sets
             _dbContext = dbContext;
         }
 
-        private IQueryable<Set> QueryWithRelations()
+        private IQueryable<Set> QueryForUser(Guid userId)
         {
-            return _dbContext.Sets;
+            return _dbContext.Sets
+                .Where(s => _dbContext.WorkoutExercises.Any(
+                    we => we.WorkoutExerciseId == s.WorkoutExerciseId &&
+                          _dbContext.Workouts.Any(
+                              w => w.WorkoutId == we.WorkoutId &&
+                                   w.UserId == userId
+                          )
+                ));
         }
 
         public async Task<Set> AddAsync(Set set, CancellationToken ct = default)
@@ -25,58 +32,48 @@ namespace Sets
             return set;
         }
 
-        public async Task<Set?> GetByIdAsync(Guid id, CancellationToken ct = default)
+        public async Task<Set?> GetByIdAsync(Guid setId, Guid userId, CancellationToken ct = default)
         {
-            return await QueryWithRelations()
+            return await QueryForUser(userId)
                 .AsNoTracking()
-                .FirstOrDefaultAsync(it => it.SetId == id, ct);
+                .FirstOrDefaultAsync(s => s.SetId == setId, ct);
         }
 
-        public async Task<IReadOnlyList<Set>> GetAllAsync(int page, int pageSize, CancellationToken ct = default)
+        public async Task<Set?> GetByIdForUpdateAsync(Guid setId, Guid userId, CancellationToken ct = default)
+        {
+            return await QueryForUser(userId)
+                .FirstOrDefaultAsync(s => s.SetId == setId, ct);
+        }
+
+        public async Task<IReadOnlyList<Set>> GetAllAsync(int page, int pageSize, Guid userId, CancellationToken ct = default)
         {
             if (page < 1)
                 throw new ArgumentOutOfRangeException(nameof(page));
 
             if (pageSize < 1 || pageSize > 100)
-            throw new ArgumentOutOfRangeException(nameof(pageSize));
+                throw new ArgumentOutOfRangeException(nameof(pageSize));
 
-            return await QueryWithRelations()
+            return await QueryForUser(userId)
                 .AsNoTracking()
-                .OrderBy(it => it.SetNumber)
+                .OrderBy(s => s.SetNumber)
                 .ThenBy(s => s.SetId)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
                 .ToListAsync(ct);
         }
 
+        public async Task UpdateAsync(Set set, CancellationToken ct = default)
+        {
+            await _dbContext.SaveChangesAsync(ct);
+        }
+
         public async Task<bool> DeleteAsync(Set set, CancellationToken ct = default)
         {
             _dbContext.Sets.Remove(set);
+
             var affectedRows = await _dbContext.SaveChangesAsync(ct);
 
             return affectedRows > 0;
-        }
-
-        public async Task<List<Set>> GetAllByWorkoutExerciseIdAsync(Guid workoutExerciseId, CancellationToken ct = default)
-        {
-            return await QueryWithRelations()
-                .AsNoTracking()
-                .Where(it => it.WorkoutExerciseId == workoutExerciseId)
-                .OrderByDescending(it => it.SetNumber)
-                .ToListAsync(ct);
-        }
-
-        public async Task UpdateAsync(Set set, CancellationToken ct = default)
-        {
-            _dbContext.Sets.Update(set);
-            await _dbContext.SaveChangesAsync(ct);
-
-        }
-
-        public async Task<bool> ExistsAsync(Guid setId, CancellationToken ct = default)
-        {
-            return await _dbContext.Sets
-                .AnyAsync(it => it.SetId == setId, ct);
         }
     }
 }

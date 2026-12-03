@@ -3,14 +3,20 @@ using ExercisesMuscleGroups;
 using MuscleGroups;
 using Sets;
 using Workouts;
+using Users;
+
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace Data.Context
 {
-    public class ProgressLabDbContext : DbContext
+    public class ProgressLabDbContext
+        : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>
     {
         public ProgressLabDbContext(
-            DbContextOptions<ProgressLabDbContext> options) : base(options)
+            DbContextOptions<ProgressLabDbContext> options)
+            : base(options)
         {
         }
 

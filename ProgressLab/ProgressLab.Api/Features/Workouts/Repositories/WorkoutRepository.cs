@@ -12,9 +12,10 @@ namespace Workouts
             _dbContext = dbContext;
         }
 
-        private IQueryable<Workout> QueryWithRelations()
+        private IQueryable<Workout> QueryWithRelations(Guid userId)
         {
             return _dbContext.Workouts
+                .Where(w => w.UserId == userId)
                 .Include(w => w.WorkoutExercises)
                     .ThenInclude(we => we.Exercise)
                 .Include(w => w.WorkoutExercises)
@@ -30,38 +31,46 @@ namespace Workouts
             return workout;
         }
 
-        public async Task<Workout?> GetByIdAsync(Guid id, CancellationToken ct = default)
+        public async Task<Workout?> GetByIdAsync(Guid workoutId, Guid userId, CancellationToken ct = default)
         {
-            return await QueryWithRelations()
+            return await QueryWithRelations(userId)
                 .AsNoTracking()
-                .FirstOrDefaultAsync(it => it.WorkoutId == id, ct);
+                .FirstOrDefaultAsync(w => w.WorkoutId == workoutId, ct);
         }
 
-        public async Task<Workout?> GetByIdForUpdateAsync(Guid workoutId, CancellationToken ct = default)
+        public async Task<Workout?> GetByIdForUpdateAsync(Guid workoutId, Guid userId, CancellationToken ct = default)
         {
             return await _dbContext.Workouts
+                .Where(w => w.UserId == userId)
                 .Include(w => w.WorkoutExercises)
-                .FirstOrDefaultAsync(it => it.WorkoutId == workoutId, ct);
+                .FirstOrDefaultAsync(w => w.WorkoutId == workoutId, ct);
         }
 
-        public async Task<WorkoutExercise?> GetWorkoutExerciseByIdAsync(Guid workoutExerciseId, CancellationToken ct = default)
+        public async Task<WorkoutExercise?> GetWorkoutExerciseByIdAsync(Guid workoutExerciseId, Guid userId, CancellationToken ct = default)
         {
             return await _dbContext.WorkoutExercises
                 .Include(we => we.Sets)
-                .FirstOrDefaultAsync(we => we.WorkoutExerciseId == workoutExerciseId, ct);
+                .FirstOrDefaultAsync(
+                    we => we.WorkoutExerciseId == workoutExerciseId &&
+                          _dbContext.Workouts.Any(
+                              w => w.WorkoutId == we.WorkoutId &&
+                                   w.UserId == userId
+                          ),
+                    ct
+                );
         }
 
-        public async Task<IReadOnlyList<Workout>> GetAllAsync(int page, int pageSize, CancellationToken ct = default)
+        public async Task<IReadOnlyList<Workout>> GetAllAsync(int page, int pageSize, Guid userId, CancellationToken ct = default)
         {
             if (page < 1)
                 throw new ArgumentOutOfRangeException(nameof(page));
 
             if (pageSize < 1 || pageSize > 100)
-            throw new ArgumentOutOfRangeException(nameof(pageSize));
+                throw new ArgumentOutOfRangeException(nameof(pageSize));
 
-            return await QueryWithRelations()
+            return await QueryWithRelations(userId)
                 .AsNoTracking()
-                .OrderByDescending(it => it.Date)
+                .OrderByDescending(w => w.Date)
                 .ThenBy(w => w.WorkoutId)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
@@ -76,15 +85,20 @@ namespace Workouts
         public async Task<bool> DeleteAsync(Workout workout, CancellationToken ct = default)
         {
             _dbContext.Workouts.Remove(workout);
+
             var affectedRows = await _dbContext.SaveChangesAsync(ct);
 
             return affectedRows > 0;
         }
 
-        public async Task<bool> ExistsAsync(Guid workoutId, CancellationToken ct = default)
+        public async Task<bool> ExistsAsync(Guid workoutId, Guid userId, CancellationToken ct = default)
         {
             return await _dbContext.Workouts
-                .AnyAsync(it => it.WorkoutId == workoutId, ct);
+                .AnyAsync(
+                    w => w.WorkoutId == workoutId &&
+                         w.UserId == userId,
+                    ct
+                );
         }
 
         public async Task UpdateExerciseOrderAsync(Workout workout, CancellationToken ct = default)

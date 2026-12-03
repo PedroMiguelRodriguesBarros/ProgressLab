@@ -4,6 +4,9 @@ using MuscleGroups;
 using Exercises;
 using Workouts;
 using Sets;
+using Users;
+using Microsoft.AspNetCore.Identity;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -23,6 +26,13 @@ var connectionString = builder.Configuration
 builder.Services.AddDbContext<ProgressLabDbContext>(options =>
     options.UseNpgsql(connectionString)
 );
+
+builder.Services
+    .AddIdentityApiEndpoints<ApplicationUser>()
+    .AddRoles<IdentityRole<Guid>>()
+    .AddEntityFrameworkStores<ProgressLabDbContext>();
+
+builder.Services.AddAuthorization();
 
 // Repositories
 builder.Services.AddScoped<IMuscleGroupRepository, MuscleGroupRepository>();
@@ -98,7 +108,13 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
+app.UseAuthorization();
+
 app.MapControllers();
+
+app.MapGroup("/api/auth")
+    .MapIdentityApi<ApplicationUser>();
 
 app.Run();
 public partial class Program { }

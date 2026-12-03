@@ -1,7 +1,10 @@
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Workouts
 {
+    [Authorize]
     [ApiController]
     [Route("api/workouts")]
     public class WorkoutController : ControllerBase
@@ -17,7 +20,9 @@ namespace Workouts
         [HttpPost]
         public async Task<ActionResult<WorkoutDetailedDto>> Create([FromBody] CreateWorkoutDto dto, CancellationToken ct)
         {
-            var workout = await _service.CreateAsync(dto, ct);
+            var userId = GetCurrentUserId();
+
+            var workout = await _service.CreateAsync(dto, userId, ct);
             if (workout == null)
                 return BadRequest();
 
@@ -27,7 +32,9 @@ namespace Workouts
         [HttpGet("{id:guid}")]
         public async Task<ActionResult<WorkoutDetailedDto>> GetById([FromRoute] Guid id, CancellationToken ct)
         {
-            var workout = await _service.GetByIdAsync(id, ct);
+            var userId = GetCurrentUserId();
+
+            var workout = await _service.GetByIdAsync(id, userId, ct);
             if (workout == null)
                 return NotFound();
 
@@ -37,14 +44,18 @@ namespace Workouts
         [HttpGet]
         public async Task<ActionResult<List<WorkoutSummaryDto>>> GetAll(int page = 1, int pageSize = 100, CancellationToken ct = default)
         {
-            var workouts = await _service.GetAllAsync(page, pageSize, ct);
+            var userId = GetCurrentUserId();
+
+            var workouts = await _service.GetAllAsync(page, pageSize, userId, ct);
             return Ok(workouts);
         }
 
         [HttpPut("{id:guid}")]
         public async Task<ActionResult<WorkoutDetailedDto>> Update([FromRoute] Guid id, [FromBody] UpdateWorkoutDto dto, CancellationToken ct)
         {
-            var workout = await _service.UpdateAsync(id, dto, ct);
+            var userId = GetCurrentUserId();
+
+            var workout = await _service.UpdateAsync(id, userId, dto, ct);
             if (workout == null)
                 return NotFound();
 
@@ -54,7 +65,9 @@ namespace Workouts
         [HttpDelete("{id:guid}")]
         public async Task<ActionResult> Delete([FromRoute] Guid id, CancellationToken ct)
         {
-            var deleted = await _service.DeleteAsync(id, ct);
+            var userId = GetCurrentUserId();
+
+            var deleted = await _service.DeleteAsync(id, userId, ct);
 
             if (!deleted)
                 return NotFound();
@@ -65,9 +78,11 @@ namespace Workouts
         [HttpPost("{workoutId:guid}/exercises/{exerciseId:guid}")]
         public async Task<IActionResult> AddExercise([FromRoute] Guid workoutId, [FromRoute] Guid exerciseId, CancellationToken ct)
         {
+            var userId = GetCurrentUserId();
+
             try
                 {
-                    await _service.AddExerciseAsync(workoutId, exerciseId, ct);
+                    await _service.AddExerciseAsync(workoutId, exerciseId, userId, ct);
                     return NoContent();
                 }
                 catch (ArgumentException)
@@ -83,9 +98,11 @@ namespace Workouts
         [HttpPut("{workoutId:guid}/exercises/{exerciseId:guid}/order")]
         public async Task<IActionResult> UpdateExerciseOrder([FromRoute] Guid workoutId, [FromRoute] Guid exerciseId, [FromBody] UpdateWorkoutExerciseOrderDto dto, CancellationToken ct)
         {
+            var userId = GetCurrentUserId();
+
             try
             {
-                await _service.UpdateExerciseOrderAsync(workoutId, exerciseId, dto.NewOrder, ct);
+                await _service.UpdateExerciseOrderAsync(workoutId, exerciseId, userId, dto.NewOrder, ct);
                 return NoContent();
             }
             catch (ArgumentOutOfRangeException)
@@ -105,9 +122,11 @@ namespace Workouts
         [HttpDelete("{workoutId:guid}/exercises/{exerciseId:guid}")] 
         public async Task<IActionResult> RemoveExercise([FromRoute] Guid workoutId, [FromRoute] Guid exerciseId, CancellationToken ct)
         {
+            var userId = GetCurrentUserId();
+
             try
             {
-                await _service.RemoveExerciseAsync(workoutId, exerciseId, ct);
+                await _service.RemoveExerciseAsync(workoutId, exerciseId, userId, ct);
                 return NoContent();
             }
             catch (ArgumentException)
@@ -118,6 +137,18 @@ namespace Workouts
             {
                 return NotFound();
             }
+        }
+
+        private Guid GetCurrentUserId()
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (!Guid.TryParse(userId, out var parsedUserId))
+            {
+                throw new InvalidOperationException("The authenticated user does not have a valid ID.");
+            }
+
+            return parsedUserId;
         }
     }
 }

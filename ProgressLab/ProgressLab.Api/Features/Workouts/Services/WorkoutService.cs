@@ -19,9 +19,9 @@ namespace Workouts
             _detailedMapper = detailedMapper;
         }
 
-        public async Task<WorkoutDetailedDto?> GetByIdAsync(Guid workoutId, CancellationToken ct = default)
+        public async Task<WorkoutDetailedDto?> GetByIdAsync(Guid workoutId, Guid userId, CancellationToken ct = default)
         {
-            var workout = await _repo.GetByIdAsync(workoutId, ct);
+            var workout = await _repo.GetByIdAsync(workoutId, userId, ct);
             if (workout == null)
             {
                 return null;
@@ -30,24 +30,27 @@ namespace Workouts
             return _detailedMapper.Map(workout);
         }
 
-        public async Task<IReadOnlyList<WorkoutSummaryDto>> GetAllAsync(int page, int pageSize, CancellationToken ct = default)
+        public async Task<IReadOnlyList<WorkoutSummaryDto>> GetAllAsync(int page, int pageSize, Guid userId, CancellationToken ct = default)
         {
-            var workouts = await _repo.GetAllAsync(page, pageSize, ct);
+            var workouts = await _repo.GetAllAsync(page, pageSize, userId, ct);
 
             return workouts.Select(w => _summaryMapper.Map(w)).ToList();
         }
 
-        public async Task<WorkoutDetailedDto> CreateAsync(CreateWorkoutDto dto, CancellationToken ct = default)
+        public async Task<WorkoutDetailedDto> CreateAsync(CreateWorkoutDto dto, Guid userId, CancellationToken ct = default)
         {
             var workout = _createMapper.Map(dto);
+
+            workout.UserId = userId;
+
             var createdWorkout = await _repo.AddAsync(workout, ct);
 
             return _detailedMapper.Map(createdWorkout);
         }
 
-        public async Task<WorkoutDetailedDto?> UpdateAsync(Guid workoutId, UpdateWorkoutDto dto, CancellationToken ct = default)
+        public async Task<WorkoutDetailedDto?> UpdateAsync(Guid workoutId, Guid userId, UpdateWorkoutDto dto, CancellationToken ct = default)
         {
-            var workout = await _repo.GetByIdForUpdateAsync(workoutId, ct);
+            var workout = await _repo.GetByIdForUpdateAsync(workoutId, userId, ct);
             if (workout == null)
             {
                 return null;
@@ -64,16 +67,16 @@ namespace Workouts
 
             await _repo.UpdateAsync(workout, ct);
 
-            var updatedWorkout = await _repo.GetByIdAsync(workoutId, ct);
+            var updatedWorkout = await _repo.GetByIdAsync(workoutId, userId, ct);
 
             return updatedWorkout == null
                 ? null
                 : _detailedMapper.Map(updatedWorkout);
         }
 
-        public async Task<bool> DeleteAsync(Guid workoutId, CancellationToken ct = default)
+        public async Task<bool> DeleteAsync(Guid workoutId, Guid userId, CancellationToken ct = default)
         {
-            var workout = await _repo.GetByIdForUpdateAsync(workoutId, ct);
+            var workout = await _repo.GetByIdForUpdateAsync(workoutId, userId, ct);
             if (workout == null)
             {
                 return false;
@@ -82,12 +85,12 @@ namespace Workouts
            return await _repo.DeleteAsync(workout, ct);
         }
 
-        public async Task AddExerciseAsync(Guid workoutId, Guid exerciseId, CancellationToken ct = default)
+        public async Task AddExerciseAsync(Guid workoutId, Guid exerciseId, Guid userId, CancellationToken ct = default)
         {
-            var workout = await _repo.GetByIdForUpdateAsync(workoutId, ct);
+            var workout = await _repo.GetByIdForUpdateAsync(workoutId, userId, ct);
             if (workout == null)
             {
-                throw new ArgumentException($"Workout with ID {workoutId} does not exist.");
+                throw new KeyNotFoundException($"Workout with ID {workoutId} does not exist.");
             }
 
             var exerciseExists = await _exerciseRepo.ExistsAsync(exerciseId, ct);
@@ -118,12 +121,12 @@ namespace Workouts
             await _repo.UpdateAsync(workout, ct);
         }
 
-        public async Task RemoveExerciseAsync(Guid workoutId, Guid exerciseId, CancellationToken ct = default)
+        public async Task RemoveExerciseAsync(Guid workoutId, Guid exerciseId, Guid userId, CancellationToken ct = default)
         {
-            var workout = await _repo.GetByIdForUpdateAsync(workoutId, ct);
+            var workout = await _repo.GetByIdForUpdateAsync(workoutId, userId, ct);
             if (workout == null)
             {
-                throw new ArgumentException($"Workout with ID {workoutId} does not exist.");
+                throw new KeyNotFoundException($"Workout with ID {workoutId} does not exist.");
             }
 
             var workoutExercise = workout.WorkoutExercises.FirstOrDefault(we => we.ExerciseId == exerciseId);
@@ -147,13 +150,13 @@ namespace Workouts
             await _repo.UpdateAsync(workout, ct);
         }
 
-        public async Task UpdateExerciseOrderAsync(Guid workoutId, Guid exerciseId, int newOrder, CancellationToken ct = default)
+        public async Task UpdateExerciseOrderAsync(Guid workoutId, Guid exerciseId, Guid userId, int newOrder, CancellationToken ct = default)
         {
-            var workout = await _repo.GetByIdForUpdateAsync(workoutId, ct);
+            var workout = await _repo.GetByIdForUpdateAsync(workoutId, userId, ct);
 
             if (workout == null)
             {
-                throw new ArgumentException($"Workout with ID {workoutId} does not exist.");
+                throw new KeyNotFoundException($"Workout with ID {workoutId} does not exist.");
             }
 
             var workoutExercises = workout.WorkoutExercises

@@ -1,4 +1,5 @@
 using Workouts;
+using Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -19,6 +20,11 @@ namespace Data.Configurations
 
             builder.Property(w => w.Notes)
                 .HasMaxLength(1000);
+
+            builder.HasOne<ApplicationUser>()
+                .WithMany()
+                .HasForeignKey(w => w.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
         }
     }
 }

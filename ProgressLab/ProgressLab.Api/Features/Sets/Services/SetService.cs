@@ -16,9 +16,9 @@ namespace Sets
             _detailedMapper = detailedMapper;
         }
 
-        public async Task<SetDetailedDto> GetByIdAsync(Guid setId, CancellationToken ct = default)
+        public async Task<SetDetailedDto> GetByIdAsync(Guid setId, Guid userId, CancellationToken ct = default)
         {
-            var set = await _repo.GetByIdAsync(setId, ct);
+            var set = await _repo.GetByIdAsync(setId, userId, ct);
             if (set == null)
             {
                 throw new KeyNotFoundException($"Set with ID {setId} not found.");
@@ -26,16 +26,15 @@ namespace Sets
             return _detailedMapper.Map(set);
         }
 
-        public async Task<IReadOnlyList<SetSummaryDto>> GetAllAsync(int page, int pageSize, CancellationToken ct = default)
+        public async Task<IReadOnlyList<SetSummaryDto>> GetAllAsync(int page, int pageSize, Guid userId, CancellationToken ct = default)
         {
-            var sets = await _repo.GetAllAsync(page, pageSize, ct);
+            var sets = await _repo.GetAllAsync(page, pageSize, userId, ct);
             return sets.Select(_summaryMapper.Map).ToList();
         }
 
-        public async Task<IReadOnlyList<SetSummaryDto>> GetAllByWorkoutExerciseIdAsync(Guid workoutExerciseId, CancellationToken ct = default)
+        public async Task<IReadOnlyList<SetSummaryDto>> GetAllByWorkoutExerciseIdAsync(Guid workoutExerciseId, Guid userId, CancellationToken ct = default)
         {   
-            var workoutExercise = await _workoutRepo.GetWorkoutExerciseByIdAsync(
-                workoutExerciseId, ct);
+            var workoutExercise = await _workoutRepo.GetWorkoutExerciseByIdAsync(workoutExerciseId, userId, ct);
 
             if (workoutExercise == null)
             {
@@ -48,9 +47,9 @@ namespace Sets
                 .ToList();
         }
 
-        public async Task<SetDetailedDto> CreateAsync(Guid workoutExerciseId, CreateSetDto dto, CancellationToken ct = default)
+        public async Task<SetDetailedDto> CreateAsync(Guid workoutExerciseId, Guid userId, CreateSetDto dto, CancellationToken ct = default)
         {
-            var workoutExercise = await _workoutRepo.GetWorkoutExerciseByIdAsync(workoutExerciseId, ct);
+            var workoutExercise = await _workoutRepo.GetWorkoutExerciseByIdAsync(workoutExerciseId, userId, ct);
             if (workoutExercise == null)
             {
                 throw new KeyNotFoundException($"Workout exercise with ID {workoutExerciseId} not found.");
@@ -75,9 +74,9 @@ namespace Sets
             return _detailedMapper.Map(set);
         }
 
-        public async Task<SetDetailedDto?> UpdateSetAsync(Guid setId, UpdateSetDto dto, CancellationToken ct = default)
+        public async Task<SetDetailedDto?> UpdateSetAsync(Guid setId, Guid userId, UpdateSetDto dto, CancellationToken ct = default)
         {
-            var set = await _repo.GetByIdAsync(setId, ct);
+            var set = await _repo.GetByIdForUpdateAsync(setId, userId, ct);
             if (set == null)
             {
                 return null;
@@ -91,16 +90,15 @@ namespace Sets
             return _detailedMapper.Map(set);
         }
 
-        public async Task<bool> DeleteAsync(Guid setId, CancellationToken ct = default)
+        public async Task<bool> DeleteAsync(Guid setId, Guid userId, CancellationToken ct = default)
         {
-            var existingSet = await _repo.GetByIdAsync(setId, ct);
+            var existingSet = await _repo.GetByIdForUpdateAsync(setId, userId, ct);
             if (existingSet == null)
             {
                 return false;
             }
 
-            var workoutExercise = await _workoutRepo.GetWorkoutExerciseByIdAsync(
-                existingSet.WorkoutExerciseId, ct);
+            var workoutExercise = await _workoutRepo.GetWorkoutExerciseByIdAsync(existingSet.WorkoutExerciseId, userId, ct);
 
             if (workoutExercise == null)
             {
