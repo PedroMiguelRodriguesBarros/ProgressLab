@@ -6,6 +6,6 @@ namespace Exercises
     {
         Task<bool> ExistsAsync(Guid exerciseId, CancellationToken ct = default);
         Task<Exercise?> GetByIdForUpdateAsync(Guid id, CancellationToken ct = default);
-        Task<Exercise?> GetByIdWithHistoryAsync(Guid exerciseId, CancellationToken ct = default);
+        Task<Exercise?> GetByIdWithHistoryAsync(Guid exerciseId, Guid userId, CancellationToken ct = default);
     }
 }

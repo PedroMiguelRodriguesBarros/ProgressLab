@@ -94,6 +94,19 @@ namespace Exercises
             return Ok(personalRecords);
         }
 
+        [HttpGet("{id:guid}/progress")]
+        [Authorize]
+        public async Task<ActionResult<IReadOnlyList<ExerciseProgressDto>>> GetProgress([FromRoute] Guid id, CancellationToken ct)
+        {
+            var userId = GetCurrentUserId();
+
+            var exerciseProgress = await _service.GetExerciseProgressAsync(id, userId, ct);
+            if (exerciseProgress == null)
+                return NotFound();
+
+            return Ok(exerciseProgress);    
+        }
+
         private Guid GetCurrentUserId()
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);

@@ -48,6 +48,7 @@ builder.Services.AddScoped<SetService>();
 
 // Calculators
 builder.Services.AddScoped<ExercisePersonalRecordsCalculator>();
+builder.Services.AddScoped<ExerciseProgressCalculator>();
 
 // Mappers
 builder.Services.AddScoped<

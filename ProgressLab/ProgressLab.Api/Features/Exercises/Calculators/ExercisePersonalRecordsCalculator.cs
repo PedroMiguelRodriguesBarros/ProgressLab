@@ -2,7 +2,6 @@ namespace Exercises
 {
     public class ExercisePersonalRecordsCalculator
     {
-        private const int MaxRepetitionsForEstimatedOneRepMax = 10;
         public ExercisePersonalRecordsDto CalculatePersonalRecords(Exercise exercise)
         {
             var personalRecords = new ExercisePersonalRecordsDto
@@ -78,18 +77,16 @@ namespace Exercises
                     Session = session,
                     Set = set
                 }))
-                .Where(x =>
-                    x.Set.Weight > 0 &&
-                    x.Set.Repetitions >= 1 &&
-                    x.Set.Repetitions <= MaxRepetitionsForEstimatedOneRepMax)
                 .Select(x => new
                 {
                     x.Session,
                     x.Set,
-                    EstimatedOneRepMax = x.Set.Repetitions == 1
-                        ? x.Set.Weight
-                        : x.Set.Weight * (1m + x.Set.Repetitions / 30m)
+                    EstimatedOneRepMax =
+                        EstimatedOneRepMaxCalculator.Calculate(
+                            x.Set.Repetitions,
+                            x.Set.Weight)
                 })
+                .Where(x => x.EstimatedOneRepMax.HasValue)
                 .OrderByDescending(x => x.EstimatedOneRepMax)
                 .ThenByDescending(x => x.Session.Workout.Date)
                 .ThenBy(x => x.Session.WorkoutId)
@@ -97,7 +94,9 @@ namespace Exercises
                 .FirstOrDefault();
 
             if (bestSet == null)
+            {
                 return null;
+            }
 
             return new ExerciseEstimatedOneRepMaxDto
             {
@@ -107,7 +106,7 @@ namespace Exercises
                 SetNumber = bestSet.Set.SetNumber,
                 Repetitions = bestSet.Set.Repetitions,
                 Weight = bestSet.Set.Weight,
-                EstimatedOneRepMax = bestSet.EstimatedOneRepMax
+                EstimatedOneRepMax = bestSet.EstimatedOneRepMax!.Value
             };
         }
     }

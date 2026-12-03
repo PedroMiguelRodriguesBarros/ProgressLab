@@ -12,9 +12,11 @@ namespace Exercises
         private readonly IMapper<CreateExerciseDto, Exercise> _createMapper;
         private readonly IMapper<Exercise, ExerciseHistoryDto> _historyMapper;
         private readonly ExercisePersonalRecordsCalculator _calculator;
+        private readonly ExerciseProgressCalculator _progressCalculator;
         public ExerciseService(IExerciseRepository repo, IMuscleGroupRepository muscleGroupRepo, IMapper<Exercise, ExerciseDetailedDto> detailedMapper, 
                             IMapper<Exercise, ExerciseSummaryDto> summaryMapper, IMapper<CreateExerciseDto, Exercise> createMapper, 
-                            IMapper<Exercise, ExerciseHistoryDto> historyMapper, ExercisePersonalRecordsCalculator calculator)
+                            IMapper<Exercise, ExerciseHistoryDto> historyMapper, ExercisePersonalRecordsCalculator calculator,
+                            ExerciseProgressCalculator progressCalculator)
         {
             _repo = repo;
             _muscleGroupRepo = muscleGroupRepo;
@@ -23,6 +25,7 @@ namespace Exercises
             _createMapper = createMapper;
             _historyMapper = historyMapper;
             _calculator = calculator;
+            _progressCalculator = progressCalculator;
         }
 
         public async Task<ExerciseDetailedDto?> GetByIdAsync(Guid exerciseId, CancellationToken ct = default)
@@ -168,9 +171,9 @@ namespace Exercises
             return true;
         }
 
-        public async Task<ExerciseHistoryDto?> GetByIdWithHistoryAsync(Guid exerciseId, CancellationToken ct = default)
+        public async Task<ExerciseHistoryDto?> GetByIdWithHistoryAsync(Guid exerciseId, Guid userId, CancellationToken ct = default)
         {
-            var exercise = await _repo.GetByIdWithHistoryAsync(exerciseId, ct);
+            var exercise = await _repo.GetByIdWithHistoryAsync(exerciseId, userId, ct);
             if (exercise == null)
             {
                 return null;
@@ -179,9 +182,9 @@ namespace Exercises
             return _historyMapper.Map(exercise);
         }
 
-        public async Task<ExercisePersonalRecordsDto?> GetPersonalRecordsAsync(Guid exerciseId, CancellationToken ct = default)
+        public async Task<ExercisePersonalRecordsDto?> GetPersonalRecordsAsync(Guid exerciseId, Guid userId, CancellationToken ct = default)
         {
-            var exercise = await _repo.GetByIdWithHistoryAsync(exerciseId, ct);
+            var exercise = await _repo.GetByIdWithHistoryAsync(exerciseId, userId, ct);
             if (exercise == null)
             {
                 return null;
@@ -190,6 +193,20 @@ namespace Exercises
             var personalRecords = _calculator.CalculatePersonalRecords(exercise);
 
             return personalRecords;
+        }
+
+        public async Task<IReadOnlyList<ExerciseProgressDto>?> GetExerciseProgressAsync(Guid exerciseId, Guid userId, CancellationToken ct = default)
+        {
+            var exercise = await _repo.GetByIdWithHistoryAsync(exerciseId, userId, ct);
+            if (exercise == null)
+            {
+                return null;
+            }
+
+            var exerciseHistoryDto = _historyMapper.Map(exercise);
+            var exerciseProgress = _progressCalculator.CalculateExerciseProgress(exerciseHistoryDto);
+
+            return exerciseProgress;
         }
     }
 }
