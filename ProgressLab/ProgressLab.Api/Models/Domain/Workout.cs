@@ -1,6 +1,7 @@
 namespace Workouts {
     public class Workout {
         public Guid WorkoutId { get; set; }
+        public Guid UserId { get; set; }
         public string Name { get; set; } = string.Empty;
         public DateTimeOffset Date { get; set; }
         public string? Notes { get; set; }

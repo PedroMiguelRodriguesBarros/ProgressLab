@@ -100,6 +100,59 @@ builder.Services.AddScoped<
 
 var app = builder.Build();
 
+const string adminRole = "Admin";
+
+var adminEmail = app.Configuration["SeedAdmin:Email"];
+
+if (!string.IsNullOrWhiteSpace(adminEmail))
+{
+    using var scope = app.Services.CreateScope();
+
+    var roleManager = scope.ServiceProvider
+        .GetRequiredService<RoleManager<IdentityRole<Guid>>>();
+
+    var userManager = scope.ServiceProvider
+        .GetRequiredService<UserManager<ApplicationUser>>();
+
+    // Cria a role Admin se não existir
+    if (!await roleManager.RoleExistsAsync(adminRole))
+    {
+        var roleResult = await roleManager.CreateAsync(
+            new IdentityRole<Guid>(adminRole));
+
+        if (!roleResult.Succeeded)
+        {
+            throw new InvalidOperationException(
+                $"Failed to create Admin role: " +
+                string.Join(", ", roleResult.Errors.Select(e => e.Description)));
+        }
+    }
+
+    // Encontra o usuário com o email especificado
+    var adminUser = await userManager.FindByEmailAsync(adminEmail);
+
+    if (adminUser == null)
+    {
+        throw new InvalidOperationException(
+            $"No user found with email {adminEmail}.");
+    }
+
+    // Atribui a role Admin ao usuário se ele ainda não tiver
+    if (!await userManager.IsInRoleAsync(adminUser, adminRole))
+    {
+        var assignmentResult = await userManager.AddToRoleAsync(
+            adminUser,
+            adminRole);
+
+        if (!assignmentResult.Succeeded)
+        {
+            throw new InvalidOperationException(
+                $"Failed to assign Admin role: " +
+                string.Join(", ", assignmentResult.Errors.Select(e => e.Description)));
+        }
+    }
+}
+
 // Configure HTTP request pipeline
 if (app.Environment.IsDevelopment())
 {

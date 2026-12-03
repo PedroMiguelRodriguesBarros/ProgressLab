@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace MuscleGroups
 {
@@ -15,6 +16,7 @@ namespace MuscleGroups
         }
 
         [HttpPost]
+        [Authorize(Roles = "Admin")]
         public async Task<ActionResult<MuscleGroupDetailedDto>> Create([FromBody] CreateMuscleGroupDto dto, CancellationToken ct)
         {
             var muscleGroup = await _service.CreateAsync(dto, ct);
@@ -42,6 +44,7 @@ namespace MuscleGroups
         }
 
         [HttpDelete("{id:guid}")]
+        [Authorize(Roles = "Admin")]
         public async Task<ActionResult> Delete([FromRoute] Guid id, CancellationToken ct)
         {
             var deleted = await _service.DeleteAsync(id, ct);
@@ -53,6 +56,7 @@ namespace MuscleGroups
         }
 
         [HttpPut("{id:guid}")]
+        [Authorize(Roles = "Admin")]
         public async Task<ActionResult<MuscleGroupDetailedDto>> Update([FromRoute] Guid id, [FromBody] UpdateMuscleGroupDto dto, CancellationToken ct)
         {
             var updatedMuscleGroup = await _service.UpdateAsync(id, dto, ct);
