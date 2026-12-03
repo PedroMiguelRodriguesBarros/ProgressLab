@@ -11,9 +11,10 @@ namespace Exercises
         private readonly IMapper<Exercise, ExerciseSummaryDto> _summaryMapper;
         private readonly IMapper<CreateExerciseDto, Exercise> _createMapper;
         private readonly IMapper<Exercise, ExerciseHistoryDto> _historyMapper;
+        private readonly ExercisePersonalRecordsCalculator _calculator;
         public ExerciseService(IExerciseRepository repo, IMuscleGroupRepository muscleGroupRepo, IMapper<Exercise, ExerciseDetailedDto> detailedMapper, 
                             IMapper<Exercise, ExerciseSummaryDto> summaryMapper, IMapper<CreateExerciseDto, Exercise> createMapper, 
-                            IMapper<Exercise, ExerciseHistoryDto> historyMapper)
+                            IMapper<Exercise, ExerciseHistoryDto> historyMapper, ExercisePersonalRecordsCalculator calculator)
         {
             _repo = repo;
             _muscleGroupRepo = muscleGroupRepo;
@@ -21,6 +22,7 @@ namespace Exercises
             _summaryMapper = summaryMapper;
             _createMapper = createMapper;
             _historyMapper = historyMapper;
+            _calculator = calculator;
         }
 
         public async Task<ExerciseDetailedDto?> GetByIdAsync(Guid exerciseId, CancellationToken ct = default)
@@ -42,7 +44,7 @@ namespace Exercises
 
         public async Task<ExerciseDetailedDto?> CreateAsync(CreateExerciseDto dto, CancellationToken ct = default)
         {
-            if (!HasValidMuscleGroups(dto.MuscleGroups))
+            if (dto.MuscleGroups is null || !HasValidMuscleGroups(dto.MuscleGroups))
             {
                 return null;
             }
@@ -175,6 +177,19 @@ namespace Exercises
             }
 
             return _historyMapper.Map(exercise);
+        }
+
+        public async Task<ExercisePersonalRecordsDto?> GetPersonalRecordsAsync(Guid exerciseId, CancellationToken ct = default)
+        {
+            var exercise = await _repo.GetByIdWithHistoryAsync(exerciseId, ct);
+            if (exercise == null)
+            {
+                return null;
+            }
+    
+            var personalRecords = _calculator.CalculatePersonalRecords(exercise);
+
+            return personalRecords;
         }
     }
 }

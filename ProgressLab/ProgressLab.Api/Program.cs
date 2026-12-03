@@ -36,6 +36,9 @@ builder.Services.AddScoped<ExerciseService>();
 builder.Services.AddScoped<WorkoutService>();
 builder.Services.AddScoped<SetService>();
 
+// Calculators
+builder.Services.AddScoped<ExercisePersonalRecordsCalculator>();
+
 // Mappers
 builder.Services.AddScoped<
     IMapper<MuscleGroup, MuscleGroupDetailedDto>,

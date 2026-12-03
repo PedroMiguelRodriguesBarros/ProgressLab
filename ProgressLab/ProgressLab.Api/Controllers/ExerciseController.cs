@@ -72,5 +72,15 @@ namespace Exercises
 
             return Ok(exerciseInfo);
         }
+
+        [HttpGet("{id:guid}/personal-records")]
+        public async Task<ActionResult<ExercisePersonalRecordsDto>> GetPersonalRecords([FromRoute] Guid id, CancellationToken ct)
+        {
+            var personalRecords = await _service.GetPersonalRecordsAsync(id, ct);
+            if (personalRecords == null)
+                return NotFound();
+
+            return Ok(personalRecords);
+        }
     }
 }
