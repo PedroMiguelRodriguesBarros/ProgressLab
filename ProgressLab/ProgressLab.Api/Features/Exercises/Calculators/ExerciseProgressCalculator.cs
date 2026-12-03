@@ -5,7 +5,7 @@ namespace Exercises
         public IReadOnlyList<ExerciseProgressDto> CalculateExerciseProgress(
             ExerciseHistoryDto exerciseHistory)
         {
-            return exerciseHistory.Sessions
+            var progress = exerciseHistory.Sessions
                 .Where(session => session.Sets.Count > 0)
                 .Select(session => new ExerciseProgressDto
                 {
@@ -25,9 +25,55 @@ namespace Exercises
                             set.Weight))
                         .Max()
                 })
-                .OrderBy(progress => progress.WorkoutDate)
-                .ThenBy(progress => progress.WorkoutId)
+                .OrderBy(p => p.WorkoutDate)
+                .ThenBy(p => p.WorkoutId)
                 .ToList();
+
+            for (int i = 1; i < progress.Count; i++)
+            {
+                var previousSession = progress[i - 1];
+                var currentSession = progress[i];
+
+                currentSession.VolumeChangePercentage =
+                    CalculateChangePercentage(
+                        currentSession.TotalVolume,
+                        previousSession.TotalVolume);
+
+                currentSession.EstimatedOneRepMaxChangePercentage =
+                    CalculateChangePercentage(
+                        currentSession.EstimatedOneRepMax,
+                        previousSession.EstimatedOneRepMax);
+            }
+
+            return progress;
+        }
+
+        private static decimal? CalculateChangePercentage(
+            decimal current,
+            decimal previous)
+        {
+            if (previous == 0)
+            {
+                return null;
+            }
+
+            var percentage = ((current - previous) / previous) * 100m;
+
+            return decimal.Round(percentage, 2);
+        }
+
+        private static decimal? CalculateChangePercentage(
+            decimal? current,
+            decimal? previous)
+        {
+            if (!current.HasValue || !previous.HasValue)
+            {
+                return null;
+            }
+
+            return CalculateChangePercentage(
+                current.Value,
+                previous.Value);
         }
     }
 }
