@@ -96,11 +96,16 @@ namespace Exercises
 
         [HttpGet("{id:guid}/progress")]
         [Authorize]
-        public async Task<ActionResult<IReadOnlyList<ExerciseProgressDto>>> GetProgress([FromRoute] Guid id, CancellationToken ct)
+        public async Task<ActionResult<IReadOnlyList<ExerciseProgressDto>>> GetProgress([FromRoute] Guid id, [FromQuery] DateTimeOffset? from, [FromQuery] DateTimeOffset? to, CancellationToken ct)
         {
             var userId = GetCurrentUserId();
 
-            var exerciseProgress = await _service.GetExerciseProgressAsync(id, userId, ct);
+            if (from.HasValue && to.HasValue && from.Value > to.Value)
+            {
+                return BadRequest("'from' cannot be later than 'to'.");
+            }
+
+            var exerciseProgress = await _service.GetExerciseProgressAsync(id, userId, from, to,ct);
             if (exerciseProgress == null)
                 return NotFound();
 

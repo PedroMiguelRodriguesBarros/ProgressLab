@@ -195,8 +195,13 @@ namespace Exercises
             return personalRecords;
         }
 
-        public async Task<IReadOnlyList<ExerciseProgressDto>?> GetExerciseProgressAsync(Guid exerciseId, Guid userId, CancellationToken ct = default)
+        public async Task<IReadOnlyList<ExerciseProgressDto>?> GetExerciseProgressAsync(Guid exerciseId, Guid userId, DateTimeOffset? from, DateTimeOffset? to, CancellationToken ct = default)
         {
+            if (from.HasValue && to.HasValue && from > to)
+            {
+                throw new ArgumentException("The 'from' date cannot be later than the 'to' date.");
+            }
+
             var exercise = await _repo.GetByIdWithHistoryAsync(exerciseId, userId, ct);
             if (exercise == null)
             {
@@ -206,7 +211,9 @@ namespace Exercises
             var exerciseHistoryDto = _historyMapper.Map(exercise);
             var exerciseProgress = _progressCalculator.CalculateExerciseProgress(exerciseHistoryDto);
 
-            return exerciseProgress;
+            return exerciseProgress.Where(progress => (!from.HasValue || progress.WorkoutDate >= from.Value) && (!to.HasValue || progress.WorkoutDate <= to.Value))
+                                   .OrderBy(progress => progress.WorkoutDate)
+                                   .ToList();
         }
     }
 }
