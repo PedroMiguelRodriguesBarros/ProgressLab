@@ -5,6 +5,8 @@ using Exercises;
 using Workouts;
 using Sets;
 using Users;
+using Dashboards;
+using Calendars;
 using Microsoft.AspNetCore.Identity;
 
 
@@ -39,12 +41,16 @@ builder.Services.AddScoped<IMuscleGroupRepository, MuscleGroupRepository>();
 builder.Services.AddScoped<IExerciseRepository, ExerciseRepository>();
 builder.Services.AddScoped<IWorkoutRepository, WorkoutRepository>();
 builder.Services.AddScoped<ISetRepository, SetRepository>();
+builder.Services.AddScoped<IDashboardRepository, DashboardRepository>();
+builder.Services.AddScoped<ICalendarRepository, CalendarRepository>();
 
 // Services
 builder.Services.AddScoped<MuscleGroupService>();
 builder.Services.AddScoped<ExerciseService>();
 builder.Services.AddScoped<WorkoutService>();
 builder.Services.AddScoped<SetService>();
+builder.Services.AddScoped<DashboardService>();
+builder.Services.AddScoped<CalendarService>();
 
 // Calculators
 builder.Services.AddScoped<ExercisePersonalRecordsCalculator>();
