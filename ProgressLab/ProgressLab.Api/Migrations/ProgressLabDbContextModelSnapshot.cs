@@ -302,6 +302,79 @@ namespace ProgressLab.Api.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("WorkoutTemplates.WorkoutTemplate", b =>
+                {
+                    b.Property<Guid>("WorkoutTemplateId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("WorkoutTemplateId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("WorkoutTemplate");
+                });
+
+            modelBuilder.Entity("WorkoutTemplates.WorkoutTemplateExercise", b =>
+                {
+                    b.Property<Guid>("WorkoutTemplateExerciseId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ExerciseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("WorkoutTemplateId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("WorkoutTemplateExerciseId");
+
+                    b.HasIndex("ExerciseId");
+
+                    b.HasIndex("WorkoutTemplateId", "Order")
+                        .IsUnique();
+
+                    b.ToTable("WorkoutTemplateExercise");
+                });
+
+            modelBuilder.Entity("WorkoutTemplates.WorkoutTemplateSet", b =>
+                {
+                    b.Property<Guid>("WorkoutTemplateSetId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("SetNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("TargetRepetitions")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("WorkoutTemplateExerciseId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("WorkoutTemplateSetId");
+
+                    b.HasIndex("WorkoutTemplateExerciseId", "SetNumber")
+                        .IsUnique();
+
+                    b.ToTable("WorkoutTemplateSet");
+                });
+
             modelBuilder.Entity("Workouts.Workout", b =>
                 {
                     b.Property<Guid>("WorkoutId")
@@ -436,6 +509,45 @@ namespace ProgressLab.Api.Migrations
                     b.Navigation("WorkoutExercise");
                 });
 
+            modelBuilder.Entity("WorkoutTemplates.WorkoutTemplate", b =>
+                {
+                    b.HasOne("Users.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("WorkoutTemplates.WorkoutTemplateExercise", b =>
+                {
+                    b.HasOne("Exercises.Exercise", "Exercise")
+                        .WithMany()
+                        .HasForeignKey("ExerciseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("WorkoutTemplates.WorkoutTemplate", "WorkoutTemplate")
+                        .WithMany("Exercises")
+                        .HasForeignKey("WorkoutTemplateId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Exercise");
+
+                    b.Navigation("WorkoutTemplate");
+                });
+
+            modelBuilder.Entity("WorkoutTemplates.WorkoutTemplateSet", b =>
+                {
+                    b.HasOne("WorkoutTemplates.WorkoutTemplateExercise", "WorkoutTemplateExercise")
+                        .WithMany("Sets")
+                        .HasForeignKey("WorkoutTemplateExerciseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("WorkoutTemplateExercise");
+                });
+
             modelBuilder.Entity("Workouts.Workout", b =>
                 {
                     b.HasOne("Users.ApplicationUser", null)
@@ -474,6 +586,16 @@ namespace ProgressLab.Api.Migrations
             modelBuilder.Entity("MuscleGroups.MuscleGroup", b =>
                 {
                     b.Navigation("ExerciseMuscleGroups");
+                });
+
+            modelBuilder.Entity("WorkoutTemplates.WorkoutTemplate", b =>
+                {
+                    b.Navigation("Exercises");
+                });
+
+            modelBuilder.Entity("WorkoutTemplates.WorkoutTemplateExercise", b =>
+                {
+                    b.Navigation("Sets");
                 });
 
             modelBuilder.Entity("Workouts.Workout", b =>
